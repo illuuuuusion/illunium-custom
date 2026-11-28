@@ -9,6 +9,7 @@ import java.util.UUID;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.TextComponent;
 import net.kyori.adventure.text.format.NamedTextColor;
+import net.kyori.adventure.text.format.TextDecoration;
 import org.bukkit.Server;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
@@ -34,6 +35,7 @@ public final class AppearanceService implements Listener {
     private final Map<UUID, Component> prefixes = new HashMap<>();
     private final Map<UUID, Component> suffixes = new HashMap<>();
     private final Map<UUID, NamedTextColor> nameColors = new HashMap<>();
+    private final Set<UUID> afk = new HashSet<>();
 
     AppearanceService(Server server) {
         this.server = server;
@@ -69,11 +71,23 @@ public final class AppearanceService implements Listener {
         }
     }
 
+    /**
+     * AFK shows only the bare name dark grey and italic in the tablist; the nametag above the head, prefix and suffix
+     * keep their style, and the name colour returns as soon as AFK ends. Ignored for offline players.
+     */
+    public void setAfk(UUID player, boolean away) {
+        if (server.getPlayer(player) != null && (away ? afk.add(player) : afk.remove(player))) {
+            render(player);
+        }
+    }
+
     /** Resets every player list name we set and removes our teams. */
     public void close() {
         Set<UUID> decorated = new HashSet<>(prefixes.keySet());
         decorated.addAll(suffixes.keySet());
         decorated.addAll(nameColors.keySet());
+        decorated.addAll(afk);
+        afk.clear();
         prefixes.clear();
         suffixes.clear();
         nameColors.clear();
@@ -92,6 +106,7 @@ public final class AppearanceService implements Listener {
         prefixes.remove(uuid);
         suffixes.remove(uuid);
         nameColors.remove(uuid);
+        afk.remove(uuid);
         Team team = board.getTeam(teamName(uuid));
         if (team != null) {
             team.unregister();
@@ -112,6 +127,7 @@ public final class AppearanceService implements Listener {
         Component prefix = prefixes.get(uuid);
         Component suffix = suffixes.get(uuid);
         NamedTextColor color = nameColors.get(uuid);
+        boolean away = afk.contains(uuid);
 
         // The team colours only the name; the prefix component keeps its own (possibly hex) colour.
         Team team = board.getTeam(teamName(uuid));
@@ -131,14 +147,15 @@ public final class AppearanceService implements Listener {
         }
 
         // The client shows an explicit list name instead of the team decoration, so the prefix is not doubled.
-        if (prefix == null && suffix == null && color == null) {
+        if (prefix == null && suffix == null && color == null && !away) {
             player.playerListName(null);
         } else {
             TextComponent.Builder name = Component.text();
             if (prefix != null) {
                 name.append(prefix);
             }
-            name.append(Component.text(player.getName(), color));
+            name.append(away ? Component.text(player.getName(), NamedTextColor.DARK_GRAY, TextDecoration.ITALIC)
+                    : Component.text(player.getName(), color));
             if (suffix != null) {
                 name.append(suffix);
             }

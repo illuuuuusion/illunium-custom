@@ -128,6 +128,8 @@ Basis: `e45c105`, isolierter Branch `patch/v1.4`. Baseline `./gradlew clean chec
 
 ### Opt-in Paper-Prüfplugin
 
+Weitere Prüfplugins nach demselben Muster: `v15ProbeJar` (Patch v1.5), `v16ProbeJar` (Patch v1.6, Rezepte/Holzschnitt/Displayrahmen).
+
 `./gradlew paperProbeJar --no-daemon` erzeugt ausschließlich `build/paper-probe/IlluniumGroupChestProbe.jar`. Diese Datei ist **kein Release-Artefakt**. Nur auf einem frischen, wegwerfbaren Paper-26.3-Testserver als einziges Plugin starten, mit leerem Plugin-Datenordner. Der Prüfplugin nutzt synthetische Zuschauer, echte Bukkit-Inventare, NBT und SQLite. Er erzeugt Gruppen/Items, injiziert absichtlich SQL-Schreibfehler und beschädigte Blobs, meldet abschließend `PAPER_PROBE_PASS` oder `PAPER_PROBE_FAIL` und stoppt den Testserver selbst. Nach dem ersten PASS denselben Testserver erneut starten: `PAPER_PROBE_RESTART_PASS` prüft die gespeicherten Sonderitems nach einem echten Serverneustart. Für einen kompletten neuen Durchlauf einen neuen Wegwerf-Datenordner verwenden. Fehlerlogs aus Failure-Injection sind erwartet; nur PASS bestätigt den Durchlauf. Kein Ersatz für echte Client-E2E, niemals auf der Forever-World einsetzen.
 
 ## Verifikation Patch v1.5 (20.11.2026, Paper 26.3 Build 207, Temurin 25.0.4.1)
@@ -163,3 +165,31 @@ Finale JAR SHA-256 `3f55e90b45bc70e997bd09ba74763e24a2090fb154e92173e516f3683bec
 ### Nicht durchgeführt (echte Vanilla-Clients nötig) — keine Produktionsfreigabe
 
 Checklisten in [`operations.md`](./operations.md#patch-v15-abnahme-vor-produktionsfreigabe). Insbesondere: Beacon-Menü unter Dach (Auswahl und Bezahlung), Effekte an echten Spielern innerhalb/außerhalb der Reichweite, Owner beim echten Platzieren, Chat-Glyphen (💀/💔) und „modified“-Kennzeichnung, Chat-Completion `:sk` + Tab im öffentlichen Chat und `/g`, Namensfarben über Kopf und in der Tablist mit Gruppe/Herz/Vanish, 2×2-Rezepte im Spielerinventar, Lastprofil mit 50+ Spielern. **B1 bleibt blockiert**; v1.5 ist damit nicht „vollständig“ im Sinne des Plans.
+
+## Verifikation Patch v1.6 (28.11.2026, Paper 26.3 Build 207, OpenJDK 25.0.1)
+
+Basis: `09681ad` (`main`), Branch `patch/v1.6`. Neue additive Migration **V6** (Schema v6), keine neuen Abhängigkeiten, API-Pin unverändert. Alle Server-Läufe auf Wegwerf-Servern im Scratch-Verzeichnis, nur `127.0.0.1`, keine Forever-World.
+
+### Automatisierte Tests
+
+`./gradlew clean check build --no-daemon`: **141 Tests** in 42 Klassen, 0 Fehler, 0 übersprungen, keine Compiler-Warnungen; JAR bei zwei Builds bytegleich (SHA-256 `1b9fe3e72a1e61bf14f58146130ad95cc0b074d3318862d7f68f43651affe064`, sechs Migrationen, keine Probe-Klassen). Neu: `RecapSettingsTest` (23:30/So 22:00/Monatsletzter 18:00, Ende gehört zum Folgezeitraum, 28/29/30/31-Tage-Monate, Sommer-/Winterzeit 23 h/25 h, 120 Zeiträume je Art lückenlos und auf Bucket-Grenzen, Config-Fehler inkl. unquotierter Uhrzeit und +05:45-Zone), `StatsBufferTest` (Aufteilung an Bucket-Grenzen, Ereignis auf Stichtag, Retry-Merge), `RecapRepositoryTest` (halb-offene Zeiträume, Erfassung-seit, idempotentes Archiv, Weekly unabhängig vom Daily, Rekord nur bei echtem Überbieten, Meilenstein einmal, Pruning, Chronik = Archiv + neuere Buckets, Neustart), `RecapFormatterTest` (Rotation, Gleichstand, keine Null-Highlights, ≤ 10 Namen öffentlich, 20er-Seiten, deutsche Zahlen), `WoodcuttingTest` (alle `*_PLANKS`-Familien des Builds, Mengenmatrix, Bambus 8, keine Holzart-Umwandlung, kein Rückweg, keine Funktionsblöcke, kein Halbplanken-Gewinn), `AfkModuleTest`, `HistoryModuleTest`, `AppearanceServiceTest` (AFK nur Name grau/kursiv, Tag/Herz/Nametag unverändert, Stufenwechsel nach AFK), `DatabaseTest` (Upgrade V5 → V6 mit Gruppenkiste, Archiv-Trigger blockieren `UPDATE`/`DELETE`).
+
+### Paper-Prüfplugin `IlluniumV16Probe`, PASS
+
+`./gradlew v16ProbeJar --no-daemon` → `build/paper-probe/IlluniumV16Probe.jar` (kein Release-Artefakt; nur als einziges Plugin auf einem frischen Wegwerf-Server). Ergebnis: `V16_PROBE_PASS`, nach zweitem Start `V16_PROBE_RESTART_PASS`.
+
+- Rezepte: 6 Crafting/Ofen + **268** Holzschnitt-Rezepte; Stichproben (Eichenstamm → 4 Treppen, Planke → 2 Stufen, Pale Oak entrinden, Crimson Hyphae → 4 Zäune, Bambusblock → 8 Bambus, entrindeter Bambusblock → 4 Stufen), kein Bambus aus entrindetem Block, kein Rückweg zu Stämmen; Anzahl nativer `minecraft:`-Steinschneiderrezepte unverändert; Quartz intakt; Disable entfernt alles, `woodcutting-enabled: false` → nur 6, erneutes Enable ohne Duplikate; `'yes'` als Boolean abgelehnt.
+- Displayrahmen: Rahmen + Glasscheibe → markierter „Unsichtbarer Itemrahmen“, gefärbte Scheibe kein Treffer, umbenannter normaler Rahmen nicht markiert; leer sichtbar, gefüllt unsichtbar, geleert sichtbar, normaler Rahmen unverändert. **Explosion** und **Verlust des Trägerblocks**: genau ein Spezialrahmen + genau ein Inhalt, auch wenn der Inhalt selbst ein normaler Itemrahmen ist; normaler Rahmen droppt normal. Disable macht geladene Rahmen sichtbar (Marker/Inhalt bleiben), Enable stellt Unsichtbarkeit her. Neustart: Marker, Inhalt und Unsichtbarkeit erhalten.
+- **Befund:** Beim Rahmen-Abbau feuert Build 207 **kein** `EntityDropItemEvent`, nur `ItemSpawnEvent`, und der Rahmen-Drop erscheint 0,15 Blöcke vor der Wand. Die erste Umsetzung über `EntityDropItemEvent` fiel im Prüfplugin durch; der Drop-Tausch nutzt deshalb `ItemSpawnEvent` mit Positionsabgleich (≤ 0,25 Blöcke) für den in diesem Tick gebrochenen markierten Rahmen.
+- Ohne Spieler nicht prüfbar (Info): `craftItemResult` ohne Spieler feuert kein `PrepareItemCraftEvent`, die Glow-Sperre ist daher Client-E2E.
+
+### Produkt-JAR, frischer Server mit allen Modulen, PASS
+
+- Start: alle **17 Module** aktiv, Schema v6, keine `ERROR`/`SEVERE` des Plugins. Konsole: `/ic status`, `/recap` und `/recap weekly` → „Noch kein …-Recap gespeichert. Erfassung seit …“, `/recap yearly` → Usage, `/history` → „Projektstart nicht hinterlegt“, Erfassung seit, Rekorde „noch nicht erfasst“, `/history milestones` → keine, `/afk` → „Nur Spieler …“.
+- **Nachtrag nach Ausfall:** Erfassungsbeginn in der DB um 7 Tage zurückgesetzt und Buckets für zwei Spieler eingefügt. Beim Start der Reihe nach archiviert: 7 Daily (jeweils 22:30 UTC = 23:30 Berlin) und 1 Weekly (Sonntag 21:00 UTC = 22:00), alle `late = 1`, ohne Broadcast; erster Zeitraum mit „Erfassung seit … – Zeitraum unvollständig“, Peak am richtigen Tag. `/history`: Community 2, 1.600 platziert, 30 Mob-Kills, 1 h, Rekordtage mit Datum; `/history records` alle vier Rekorde.
+- **Neustart:** weiterhin 8 Archive, kein erneutes Archivieren oder Senden. `/recap daily 2026-11-25`: „nachgetragen“, Teilnehmerliste, Highlight „Baumeister“, „Neuer Chronik-Rekord: Größter Bau-Tag“. `/recap daily 2026-11-27 2` liefert den Recap ohne Fehler.
+- Ungültige Config `recap.daily: '23:45'`: Start bricht ab mit `Startup failed … recap.daily: must be on the full or half hour, got '23:45'`; der Server läuft ohne Plugin weiter, es wird nichts gelöscht. DB danach unverändert (8 Archive, `PRAGMA integrity_check` ok).
+
+### Nicht durchgeführt (echte Vanilla-Clients nötig) — keine Produktionsfreigabe
+
+Checkliste in [`operations.md`](./operations.md#patch-v16-abnahme-vor-produktionsfreigabe): Rezeptbuch-UI und Anklicken, Shift-Crafting/Shift-Klick im Steinschneider, Rahmen per Hand platzieren/abbauen (Survival/Creative), Karten im Rahmen, Glow-Sperre, AFK-Eingaben und Tablist-Darstellung inkl. Vanish, Recap-Werte aus echten Aktionen und ein echter On-time-Broadcast, Lastprofil mit vielen Spielern.

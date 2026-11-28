@@ -17,6 +17,14 @@ modules:                      # <modul>: true|false; fehlende Module sind aktiv
   emotes: true
   playtimecolors: true
   beacons: true
+  afk: true
+  displayframes: true
+  recap: true
+  history: true
+
+recipes:
+  discover-on-join: true      # eigene Rezepte im Vanilla-Rezeptbuch freischalten (v1.6)
+  woodcutting-enabled: true   # Holz im Steinschneider (v1.6)
 
 storage:
   filename: data.db           # SQLite-Datei im Pluginordner, nur einfacher Dateiname
@@ -118,3 +126,28 @@ Alle neuen Werte sind optional; fehlende Abschnitte verwenden die obigen Default
 ## Patch v1.5
 
 Alle neuen Abschnitte sind optional; eine v1.4-Config ohne sie startet mit den Defaults (geprüft). Ungültige Aliase, Farben, Schwellen, Booleans als Strings oder `beacons.beam-toggle-enabled: true` brechen den Pluginstart mit präziser Meldung ab. `modules.playtimecolors: true` bei `modules.playtime: false` startet mit Warnung ohne Namensfarben (kein Fallback auf Vanilla-Spielzeit). Für Rückkehr zu v1.4 die alte `config.yml` verwenden: v1.4 lehnt die neuen `modules`-Schlüssel als unbekannt ab.
+
+## Patch v1.6
+
+```yaml
+afk:
+  automatic: true             # false: nur /afk
+  idle-seconds: 300           # 30..86400
+
+history:
+  launch-date: ''             # 'JJJJ-MM-TT' = echter Projektstart; leer: "Projektstart nicht hinterlegt"
+
+recap:
+  timezone: Europe/Berlin     # Stichtage in realer Ortszeit inkl. Sommer-/Winterzeit
+  daily: '23:30'              # Uhrzeiten in Anführungszeichen, nur volle oder halbe Stunde
+  weekly-day: SUNDAY
+  weekly: '22:00'
+  monthly: '18:00'            # immer am letzten Kalendertag
+  broadcast-missed: false     # true: neuesten nachgetragenen Recap je Art ankündigen
+  include-visible-survival-ops: false
+  excluded-uuids: []          # Test-/Staff-Accounts, z. B. ['069a79f4-44e9-4726-a5be-fca90e38aaf5']
+```
+
+Alle Abschnitte sind optional; eine v1.5-Config ohne sie startet mit diesen Defaults (fehlende Module sind aktiv). Ungültige Werte brechen den Start mit präziser Meldung ab: Booleans als Strings, `idle-seconds` außerhalb 30..86400, unquotierte Uhrzeiten (YAML liest `23:30` sonst als Zahl), Minuten außer `:00`/`:30`, unbekannte Zeitzone oder eine, deren Offset nicht auf halbe Stunden fällt, unbekannter Wochentag, keine UUID in `excluded-uuids`, `launch-date` nicht ISO. Die Erfassung arbeitet in 30-Minuten-Buckets, daher die Halbstunden-Regel.
+
+`excluded-uuids` gilt ab dem Eintragen für neue Erfassung und für die Community-Zählung in `/history`; bereits archivierte Recaps bleiben unverändert. Vor dem produktiven Start Testaccounts eintragen. `history` liest Zeitzone und Ausschlüsse auch bei `modules.recap: false` aus dem `recap`-Abschnitt. `displayframes: false` registriert das Rahmenrezept nicht; vorhandene Rahmen bleiben markiert. Für Rückkehr zu v1.5 die alte `config.yml` verwenden: v1.5 lehnt die neuen `modules`-Schlüssel ab.

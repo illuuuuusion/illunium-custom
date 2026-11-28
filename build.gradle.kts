@@ -81,3 +81,4 @@ fun registerPaperProbe(taskName: String, pluginName: String, mainClass: String) 
 }
 registerPaperProbe("paperProbeJar", "IlluniumGroupChestProbe", "de.illunium.custom.groups.GroupChestPaperProbe")
 registerPaperProbe("v15ProbeJar", "IlluniumV15Probe", "de.illunium.custom.beacons.V15PaperProbe")
+registerPaperProbe("v16ProbeJar", "IlluniumV16Probe", "de.illunium.custom.displayframes.V16PaperProbe")

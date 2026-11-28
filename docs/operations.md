@@ -130,3 +130,30 @@ Mit mindestens zwei Vanilla-26.3-Clients (A, B; zusätzlich ein OP), keinem ande
 - [ ] Lastprofil (spark) mit vielen Spielern und Beacons auf der Zielhardware.
 
 Offene Produktentscheidung zu B1 (Strahl bei freiem Himmel ausblenden): technisch ohne Client-Mod/Resourcepack nicht umsetzbar, siehe [`development.md`](./development.md#gate-1--beacon-machbarkeit). Kein Produktionsrollout durch diesen Patch.
+
+## Patch v1.6: Rollout und Abnahme
+
+Schema **v6** (additiv: `stats_meta`, `stat_buckets`, `recaps`, `recap_values`, `history_milestones`). Neue Weltdaten: PDC-Marker `illuniumcustom:display_frame` auf Itemrahmen-Items und -Entities. Vor dem Update konsistentes Backup von DB, `config.yml` **und** Welten (Entity-Daten) im gestoppten Zustand.
+
+Vor dem ersten Start mit v1.6:
+
+1. `history.launch-date` auf das echte Projektstartdatum setzen (sonst „Projektstart nicht hinterlegt“).
+2. Test-/Staff-Accounts in `recap.excluded-uuids` eintragen; Entscheidung zu `include-visible-survival-ops` treffen. Der erste Start setzt den Erfassungsbeginn (`stats_meta.tracking_started_at`); davor gibt es keine v1.6-Werte und keinen Backfill.
+3. Danach Testdaten nicht in der Produktions-DB erzeugen; archivierte Recaps sind per Trigger unveränderlich und werden nie automatisch gelöscht.
+
+**Rollback:** v1.5 lehnt Schema v6 ab („newer than supported“). Rückkehr nur mit dem DB-Backup von vor v1.6 **und** alter `config.yml`; seitdem entstandene Daten (auch Gruppen, Spielzeit) gehen dabei verloren. Welt- und DB-Restore nicht unkoordiniert gegeneinander ausführen. Ohne v1.6-JAR bleiben gefüllte Spezialrahmen unsichtbar (Vanilla-Verhalten des gespeicherten Flags) und droppen als normale Rahmen; vor einem Rollback ggf. das Modul geordnet laufen lassen und stoppen (macht geladene Rahmen sichtbar).
+
+**Crash:** höchstens 60 s Recap-Statistik gehen verloren, nichts wird doppelt gezählt; ein Stichtag während der Ausfallzeit wird beim nächsten Start als „nachgetragen“ archiviert. Zwischen Archiv-Commit und Chat-Ausgabe kann höchstens die Ankündigung fehlen (per `/recap` abrufbar), nie doppelt erscheinen.
+
+### Patch v1.6: Abnahme vor Produktionsfreigabe
+
+Mit mindestens zwei Vanilla-26.3-Clients (A, B) und einem OP, keinem anderen Plugin, isolierter Welt. Ergebnis mit Datum, Build und JAR-Hash in [`development.md`](./development.md) festhalten.
+
+- [ ] Rezeptbuch: alle sechs v1.5-Rezepte und der Displayrahmen sind direkt nach dem Join im Rezeptbuch sichtbar und anklickbar (2×2 und Werkbank, Cinnabar nur 3×3), Farn im Ofen-Rezeptbuch; Shift-Crafting liefert korrekte Mengen und Namen/Lore.
+- [ ] Steinschneider: Eiche, Fichte, Cherry, Pale Oak, Mangrove, Crimson/Warped, Bambus zeigen Treppen/Stufen/Zäune/Planken/Entrinden laut Tabelle, Bambusblock → 8 Bambus, Shift-Klick verarbeitet Stacks; Stein-Rezepte unverändert.
+- [ ] Displayrahmen: an Wand, Boden, Decke platzieren; leer sichtbar, Item/Karte/Kompass hinein → Rahmen unsichtbar, Item drehbar, Comparator unverändert; Entnahme → sichtbar. Abbau in Survival gibt genau einen Spezialrahmen + Inhalt, in Creative nichts zusätzlich; Trägerblock abbauen, TNT, Pfeil; mehrere schnelle Klicks; Chunk entladen/laden, Neustart. Glow-Tintenbeutel + Spezialrahmen → kein Ergebnis; Umbenennen im Amboss behält den Status, umbenannter normaler Rahmen bleibt normal. Normale/Glow-Rahmen unverändert.
+- [ ] AFK: `/afk` an/aus; nach 5 min automatisch; WASD, Springen, Schleichen, Kamera, Chat, Command, Klicks beenden AFK sofort; Wasserströmung, Kolben, Knockback, Boot/Lore ohne Eingabe nicht. Tablist: nur Name grau/kursiv, Tag/Herz unverändert, Nametag über dem Kopf unverändert; nach AFK aktuelle Playtime-Farbe. Vanish: kein AFK-Hinweis, nach `/unvanish` korrekter Status. Quit entfernt AFK.
+- [ ] Recaps: auf dem Testserver Systemzeit bzw. `recap.daily` auf eine nahe halbe Stunde setzen; Broadcast ein Block, Werte gegen bewusst ausgeführte Aktionen (Blöcke, Mobs mit Bogen, Zaubertisch, Angeln, Totem, `/spawn`, Tod, Elytra, Laufen) prüfen; Amboss/Grindstone zählt nicht; Creative/Vanish/OP zählt nicht (mit Option: sichtbarer Survival-OP zählt); Neustart vor/nach Stichtag, Server über einen Stichtag offline → „nachgetragen“, kein Doppel-Broadcast; `/recap <art> <datum> <seite>` mit > 20 Teilnehmern.
+- [ ] Chronik: `/history` mit und ohne `launch-date`, `/history records`, `/history milestones`; Werte nach Neustart gleich.
+- [ ] Regression: `/gec`, `/g`, Leaderboards, Playtime, Namensfarben, Marriage-Herz, Whitelist-Staging, Vanish, `/sit`, `/spawn`-Cooldown, Beacons, Emotes.
+- [ ] Lastprofil (spark) mit typischer Aktivität und vielen Spielern: keine Tick-Spitzen durch die Sekunden-Abtastung oder den Archiv-Abschluss.
