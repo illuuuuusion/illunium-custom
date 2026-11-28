@@ -15,6 +15,16 @@ modules:
   emotes: true
   playtimecolors: true
   beacons: true
+  afk: true
+  displayframes: true
+  recap: true
+  history: true
+
+recipes:
+  # Unlock all own crafting/furnace recipes in the vanilla recipe book on join (Patch v1.6).
+  discover-on-join: true
+  # Stonecutter as woodcutter for every wood family (stairs, slabs, fences, planks, stripping; bamboo block -> 8 bamboo).
+  woodcutting-enabled: true
 
 storage:
   # SQLite file inside the plugin folder.
@@ -89,3 +99,26 @@ beacons:
   # Must stay false: hiding the beam under a free sky is not possible without client mods (Patch v1.5 B1 blocked).
   beam-toggle-enabled: false
   effect-refresh-ticks: 80 # 20..200; vanilla uses 80
+
+afk:
+  # Automatic AFK after idle-seconds (30..86400) without real input; /afk always works. Tablist name dark grey + italic.
+  automatic: true
+  idle-seconds: 300
+
+history:
+  # Actual start date of the Forever-World as 'YYYY-MM-DD'; empty shows "Projektstart nicht hinterlegt".
+  launch-date: ''
+
+recap:
+  # Cut-offs in real local time; times must be quoted and on the full or half hour.
+  timezone: Europe/Berlin
+  daily: '23:30'
+  weekly-day: SUNDAY
+  weekly: '22:00'
+  monthly: '18:00' # always on the last day of the month
+  # Recaps the server missed while offline are archived ("nachgetragen"); true also announces the newest one per kind.
+  broadcast-missed: false
+  # OPs are excluded by default; true counts OPs while visible and in survival/adventure.
+  include-visible-survival-ops: false
+  # Test/staff accounts that never appear in recaps or history (Minecraft UUIDs).
+  excluded-uuids: []

@@ -26,6 +26,33 @@ Für alle Spieler ohne Permission, Keys im Namespace `illuniumcustom`. Crafting-
 | `calcite_from_stone_bonemeal` | 2 × Stein + 2 × Knochenmehl (kein Bruchstein/glatter Stein) | 2 × Calcit | 2×2 / 3×3 |
 | `deepslate_from_cobble_basalt` | 2 × Bruchstein + 2 × Basalt | 4 × Bruchtiefenschiefer | 2×2 / 3×3 |
 | `dead_bush_from_fern` | 1 × Farn im **normalen Ofen** | 1 × toter Busch, 0 XP, 200 Ticks | Ofen (nicht Räucherofen/Schmelzofen) |
+| `display_frame_from_frame_pane` (Modul `displayframes`) | 1 × Itemrahmen + 1 × Glasscheibe (ungefärbt) | 1 × Unsichtbarer Itemrahmen | 2×2 / 3×3 |
+
+**Rezeptbuch (Patch v1.6):** Alle eigenen Crafting- und Ofenrezepte werden beim Join (und beim Start für bereits Online-Spieler) per `discoverRecipes` freigeschaltet, nur eigene Keys; Vanilla-Entdeckungen bleiben unberührt (`recipes.discover-on-join`).
+
+### Holz im Steinschneider (Patch v1.6)
+
+Der normale Steinschneider bietet für **jede** Holzfamilie des laufenden Builds (gefunden über `*_PLANKS`, daher auch Nether-Holz, Bambus, Cherry, Mangrove, Pale Oak und künftige Arten) einfache Formen an; Keys `woodcut_<eingabe>_to_<ergebnis>`. Nur existierende Materialien, kein Doppeln nativer Rezepte, Vanilla-Steinrezepte unverändert. Abschaltbar mit `recipes.woodcutting-enabled: false`.
+
+| Eingabe | Ergebnis | Menge |
+| --- | --- | ---: |
+| 1 Planke | Treppe / Stufe / Zaun derselben Familie | 1 / 2 / 1 |
+| 1 Stamm, Holz, entrindeter Stamm/Holz, Stem, Hyphae | Planken / Treppen / Stufen / Zäune | 4 / 4 / 8 / 4 |
+| 1 unentrindeter Stamm/Holz/Stem/Hyphae | entrindete Variante | 1 |
+| 1 Bambusblock oder entrindeter Bambusblock | Bambusplanken / -treppe / -stufe / -zaun | 2 / 2 / 4 / 2 |
+| 1 Bambusblock | entrindeter Bambusblock / **Bambus** | 1 / **8** |
+| 1 Bambusplanke | Bambusmosaik | 1 |
+| 1 Bambusmosaik | Mosaiktreppe / Mosaikstufe | 1 / 2 |
+
+Bewusst nicht: Türen, Falltüren, Zauntore, Schilder, Boote, Truhen, Werkbänke, Redstone-Teile, Holzart-Umwandlung, Rückwege zu Stämmen/unentrindet, Mosaik → Planke, entrindeter Bambusblock → Bambus.
+
+## Unsichtbare Displayrahmen (`displayframes`, Patch v1.6)
+
+„Unsichtbarer Itemrahmen“ (Lore „Sichtbar, solange leer“) ist ein normaler Itemrahmen mit Plugin-Marker (PDC `illuniumcustom:display_frame`); der Name allein zählt nicht, Umbenennen ändert nichts. Leer sichtbar, mit Item unsichtbar (Item sichtbar und drehbar), nach Entnahme sofort wieder sichtbar; die Sichtbarkeit folgt einen Tick nach jeder Änderung dem tatsächlichen Inhalt. Normale Rahmen und Glow-Rahmen bleiben Vanilla. Kein `fixed`, kein Schutz, kein schwebender Text.
+
+- Abbau (Spieler, Explosion, Trägerblock weg): statt des normalen Rahmens fällt genau ein Spezialrahmen, der Inhalt nach Vanilla-Regeln; in Creative oder ohne Entity-Drops nichts zusätzlich.
+- Ein Spezialrahmen ist keine Zutat: Glow-Rahmen-Crafting und Autocrafter mit Spezialrahmen werden abgelehnt.
+- Modul aus (geordneter Shutdown): geladene Spezialrahmen werden sichtbar, Marker bleiben; beim nächsten Start und Chunk-Laden wird die Sichtbarkeit aus dem Inhalt wiederhergestellt. Nach Absturz oder ohne JAR bleiben gefüllte Rahmen unsichtbar, bis das Modul wieder läuft.
 
 ## Groups (`groups`)
 
@@ -170,6 +197,7 @@ execute in minecraft:the_end run difficulty hard
 - Über dem Kopf: `[TAG] Name` (Tag in Gruppenfarbe, auch Hex), Tablist: `[TAG] Name ❤`.
 - Herz nur in der Tablist, für alle Zuschauer: rotes `❤` wenn der Partner online und nicht verborgen ist, sonst graues `💔` (`marriage.offline-symbol`).
 - Spielername in der Spielzeit-Farbe (Patch v1.5), über dem Kopf per Team-Farbe, in der Tablist im Listennamen.
+- AFK (Patch v1.6): nur der Spielername in der Tablist dunkelgrau und kursiv; Nametag über dem Kopf, Gruppen-Tag und Herz unverändert, kein `[AFK]`.
 - Kompatibilität mit anderen Plugins, die Scoreboard-Teams oder Tablist-Namen setzen, ist kein MVP-Ziel (Details: [`architecture.md`](./architecture.md)).
 
 ## Survival-Leaderboards (`leaderboard`, Patch v1.3)
@@ -242,3 +270,36 @@ Im öffentlichen Chat und in `/g` werden **vollständige** Aliase wie `:skull:` 
 - Bei freiem Himmel versorgt Vanilla den Beacon selbst. Nur geladene, tickende Chunks; Pyramidenblöcke in ungeladenen Chunks zählen nicht. Keine Sounds, Partikel oder Broadcasts durch das Plugin.
 - **Eigentümer:** Wer einen Beacon platziert, wird per UUID im Beacon selbst gespeichert (Namenswechsel unkritisch). Abbauen löscht ihn; ein Item überträgt keinen alten Eigentümer. Vor v1.5 gesetzte Beacons haben keinen Eigentümer; OP-Rechte oder Gruppenrollen geben keinen Zugriff.
 - **Kein `/beacon beam`:** Einen einzelnen Strahl bei freiem Himmel auszublenden, ist mit Vanilla-Clients nicht möglich (Patch v1.5 B1 blockiert, Begründung in [`development.md`](./development.md)). Das Plugin bietet deshalb keinen Strahl-Command an.
+
+## AFK (`afk`, Patch v1.6)
+
+| Command | Effekt |
+| --- | --- |
+| `/afk` | AFK an/aus (private Rückmeldung) |
+
+Automatisch AFK nach `afk.idle-seconds` (Standard 300) ohne echte Eingabe; abschaltbar mit `afk.automatic: false`, `/afk` bleibt. Aktivität beendet AFK sofort: Bewegungstasten/Springen/Schleichen/Sprinten (auch Fahrzeug- und Elytra-Steuerung, per `PlayerInputEvent`), Drehen der Kamera, Chat, andere Commands, Inventar-, Block- und Entity-Interaktion, Hotbar-Wechsel, Drop. Passive Bewegung (Wasser, Kolben, Knockback, Teleport, Fahrzeug ohne Eingabe) zählt nicht. Nur sitzungsbezogen, nichts gespeichert; kein Kick, keine Broadcasts, keine Wirkung auf `/playtime`, Farmen, Schaden oder Spawn-Cooldown. Verborgene OPs zeigen nach außen nichts; nach `/unvanish` erscheint der aktuelle Status.
+
+## Recaps (`recap`, Patch v1.6)
+
+| Command | Effekt |
+| --- | --- |
+| `/recap` | letzter Daily-Recap |
+| `/recap daily\|weekly\|monthly` | letzter gespeicherter Recap der Art |
+| `/recap <art> <JJJJ-MM-TT> [seite]` | Recap mit Abschluss an diesem Tag; Seite der vollständigen Namensliste (20 je Seite) |
+
+Stichtage in `Europe/Berlin`: Daily täglich 23:30, Weekly Sonntag 22:00, Monthly letzter Kalendertag 18:00. Zeiträume `[letzter Stichtag, Stichtag)`, lückenlos je Art; ein Ereignis genau auf dem Stichtag zählt zum nächsten Zeitraum. Weekly/Monthly werden aus denselben Messdaten berechnet, nicht aus Daily-Recaps. Der erste Zeitraum zeigt „Erfassung seit …“.
+
+- Veröffentlichung: ein farbiger Chat-Block an alle Online-Spieler, erst nach erfolgreicher Speicherung, je Art und Stichtag genau einmal (auch nach Neustart). Mehr als zehn Teilnehmer → nur Anzahl und Link auf `/recap`. Niemand online → nur gespeichert.
+- Server war zum Stichtag offline → beim Start „nachgetragen“ aus den tatsächlich erfassten Daten archiviert, ohne Ankündigung (`recap.broadcast-missed: true` kündigt je Art nur den neuesten an).
+- Statistiken: aktive Spieler, Peak gleichzeitig, gemeinsame Online-Zeit, platziert (Mehrblock einmal je Position), abgebaut, Mob-Kills (Vanilla `MOB_KILLS`, inkl. Projektile), Verzauberungen (ein Zaubertisch-Vorgang = 1), zu Fuß (Gehen/Sprinten/Schleichen), Elytra, Angelfänge, Totems, `/spawn`-Erfolge, Tode (nur Summe). Highlights: Daily 3, Weekly/Monthly 5 aus Baumeister, Bergarbeiter, Jäger, Verzauberer, Entdecker, Angler — feste Reihenfolge, täglich um eine Kategorie rotiert, Gleichstände gemeinsam, Nullwerte nie.
+- Gezählt wird nur sichtbare Survival/Adventure-Aktivität; Creative/Spectator, Vanish, `recap.excluded-uuids` und OPs (außer `include-visible-survival-ops: true`) fehlen in Summen, Namen, Peak und Highlights. AFK zählt weiter als online. Keine Diamant-/Ancient-Debris-, PvP-, K/D- oder Belohnungskategorien; der v1.3-Leaderboard-Bestand bleibt unverändert.
+
+## Chronik (`history`, Patch v1.6)
+
+| Command | Effekt |
+| --- | --- |
+| `/history` | Projektstart und Weltalter, Community, Gesamtsummen, Rekorde, Meilensteine, letzte Recaps |
+| `/history records` | Aktivster Tag (Spieler), höchster Peak, größter Bau-Tag, höchste Tages-Spielzeit mit Datum |
+| `/history milestones` | Erreichte Meilensteine (100.000 / 1 Mio. / 10 Mio. Blöcke, 1.000 / 10.000 / 100.000 h) mit Datum und Stand |
+
+Projektstart nur aus `history.launch-date`, sonst „Projektstart nicht hinterlegt“. Community = bekannte beigetretene Accounts ohne OPs und `recap.excluded-uuids`. Gesamtsummen = alle Daily-Recaps + noch nicht archivierte Erfassung (Stand ≤ 60 s), ab v1.6; ohne Erfassung „noch nicht erfasst“. Die vor v1.6 erfasste `/playtime`-Summe steht separat und ohne Vanish-Filter gekennzeichnet daneben, sie wird nie addiert. Meilensteine werden beim Daily-Abschluss einmalig gespeichert, rein kosmetisch. Ohne `recap`-Modul zeigt `/history` die gespeicherte Historie mit Hinweis.

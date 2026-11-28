@@ -81,6 +81,36 @@ class AppearanceServiceTest {
     }
 
     @Test
+    void afkGreysOnlyTheTablistNameAndRestoresTheCurrentColour() {
+        Player alex = player("Alex");
+        Component tag = Component.text("[NOVA] ", TextColor.color(0x123456));
+        Component heart = Component.text(" ❤", NamedTextColor.RED);
+        appearance.setPrefix(alex.getUniqueId(), tag);
+        appearance.setSuffix(alex.getUniqueId(), heart);
+        appearance.setNameColor(alex.getUniqueId(), NamedTextColor.AQUA);
+        appearance.setAfk(alex.getUniqueId(), true);
+        Component list = listNames.get(alex.getUniqueId());
+        assertEquals("[NOVA] Alex ❤", plain(list), "no [AFK] text, tag and heart once");
+        assertEquals(TextColor.color(0x123456), list.children().get(0).color());
+        assertEquals(NamedTextColor.DARK_GRAY, list.children().get(1).color());
+        assertTrue(list.children().get(1).hasDecoration(net.kyori.adventure.text.format.TextDecoration.ITALIC));
+        assertEquals(NamedTextColor.RED, list.children().get(2).color());
+        assertEquals(NamedTextColor.AQUA, team(alex).color, "nametag above the head keeps the playtime colour");
+
+        appearance.setNameColor(alex.getUniqueId(), NamedTextColor.GOLD);
+        assertEquals(NamedTextColor.DARK_GRAY, listNames.get(alex.getUniqueId()).children().get(1).color(), "tier change waits");
+        appearance.setAfk(alex.getUniqueId(), false);
+        assertEquals(NamedTextColor.GOLD, listNames.get(alex.getUniqueId()).children().get(1).color());
+
+        Player bob = player("Bob");
+        appearance.setAfk(bob.getUniqueId(), true);
+        assertEquals("Bob", plain(listNames.get(bob.getUniqueId())));
+        assertTrue(team(bob) == null, "AFK alone creates no team");
+        appearance.setAfk(bob.getUniqueId(), false);
+        assertNull(listNames.get(bob.getUniqueId()));
+    }
+
+    @Test
     void offlinePlayersAreIgnoredAndQuitAndCloseCleanUp() {
         appearance.setNameColor(UUID.randomUUID(), NamedTextColor.RED);
         assertTrue(teams.isEmpty());

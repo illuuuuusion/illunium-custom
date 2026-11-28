@@ -60,7 +60,7 @@ public final class V15PaperProbe extends JavaPlugin {
     // --- recipes ---
 
     private void recipes() throws Exception {
-        recipes.enable(context(new YamlConfiguration()));
+        recipes.enable(context(yaml("woodcutting-enabled: false"))); // v1.6 woodcutting has its own probe
         check(ownRecipes() == 6, "six own recipes, got " + ownRecipes());
         craft("4 quartz", new Material[]{Material.QUARTZ_BLOCK}, Material.QUARTZ, 4);
         craft("tuff square", grid(Material.BASALT, Material.GRAVEL, null, Material.GRAVEL, Material.BASALT), Material.TUFF, 4);
@@ -93,7 +93,7 @@ public final class V15PaperProbe extends JavaPlugin {
 
         recipes.disable();
         check(ownRecipes() == 0, "disable removes own recipes");
-        recipes.enable(context(new YamlConfiguration()));
+        recipes.enable(context(yaml("woodcutting-enabled: false"))); // v1.6 woodcutting has its own probe
         check(ownRecipes() == 6, "re-enable without duplicates");
     }
 

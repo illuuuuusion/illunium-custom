@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased — Patch v1.6
+
+Schema **v6** (additive Migration `V6__recaps_history.sql`), keine neuen Abhängigkeiten. Produktvertrag: [`docs/plans/Patch_v1.6_MVP.md`](./docs/plans/Patch_v1.6_MVP.md).
+
+- Recaps (`recap`): Daily 23:30, Weekly Sonntag 22:00, Monthly letzter Kalendertag 18:00 (`Europe/Berlin`, Sommer-/Winterzeit), halb-offene lückenlose Zeiträume je Art. Erfassung pro Spieler in 30-Minuten-Buckets (Online-Zeit, platziert, abgebaut, Mob-Kills, Zaubertisch-Vorgänge, zu Fuß, Elytra, Angelfänge, Totems, `/spawn`-Erfolge, Tode); nur sichtbare Survival/Adventure-Spieler, OPs und `excluded-uuids` standardmäßig ausgeschlossen. Unveränderliches Archiv (SQL-Trigger), Broadcast nur nach Speicherung und nur einmal; verpasste Stichtage werden „nachgetragen“ archiviert. `/recap [daily|weekly|monthly] [JJJJ-MM-TT] [Seite]`. Keine Diamant-/Ancient-Debris-, PvP- oder Belohnungskategorien.
+- Chronik (`history`): `/history`, `/history records`, `/history milestones` — Projektstart (`history.launch-date`), Weltalter, Community, Gesamtsummen ab v1.6, Rekordtage, einmalige kosmetische Meilensteine, Links auf die letzten Recaps; historische `/playtime`-Summe separat gekennzeichnet. Fehlende Historie heißt „noch nicht erfasst“.
+- AFK (`afk`): `/afk` und automatisch nach 300 s ohne echte Eingabe; nur der Tablist-Name wird dunkelgrau/kursiv (`AppearanceService.setAfk`), Nametag, Gruppen-Tag und Herz bleiben. Passive Bewegung beendet AFK nicht. Keine Broadcasts, kein Einfluss auf `/playtime`.
+- Rezeptbuch: alle eigenen Crafting-/Ofenrezepte werden beim Join freigeschaltet (`recipes.discover-on-join`).
+- Holz im Steinschneider (`recipes.woodcutting-enabled`): Treppen, Stufen, Zäune, Planken und Entrinden für jede Holzfamilie des Builds (inkl. Nether, Bambus, Cherry, Pale Oak); Bambusblock → 8 Bambus. Keine Holzart-Umwandlung, kein Rückweg zu Stämmen.
+- Unsichtbare Displayrahmen (`displayframes`): Itemrahmen + Glasscheibe → „Unsichtbarer Itemrahmen“ (PDC-Marker), sichtbar solange leer; Abbau gibt den Spezialrahmen genau einmal zurück. Glow-Umwandlung und Autocrafter-Nutzung gesperrt.
+- Rezepte werden gebündelt registriert/entfernt (ein Resend statt ~200).
+- Drittes Opt-in-Prüfplugin `v16ProbeJar`.
+
 ## Unreleased — Patch v1.5
 
 Schema unverändert (**v5**), keine neuen Abhängigkeiten. Plan: [`docs/plans/Patch_v1.5_Implementation_Plan.md`](./docs/plans/Patch_v1.5_Implementation_Plan.md). Die Planungsdokumente liegen jetzt unter `docs/plans/`.

@@ -1,12 +1,16 @@
 package de.illunium.custom.core.module;
 
+import de.illunium.custom.afk.AfkModule;
 import de.illunium.custom.beacons.BeaconModule;
+import de.illunium.custom.displayframes.DisplayFramesModule;
 import de.illunium.custom.emotes.EmotesModule;
 import de.illunium.custom.groups.GroupsModule;
+import de.illunium.custom.history.HistoryModule;
 import de.illunium.custom.leaderboard.LeaderboardModule;
 import de.illunium.custom.marriage.MarriageModule;
 import de.illunium.custom.playtime.PlaytimeModule;
 import de.illunium.custom.playtimecolors.PlaytimeColorsModule;
+import de.illunium.custom.recap.RecapModule;
 import de.illunium.custom.recipes.RecipesModule;
 import de.illunium.custom.sit.SitModule;
 import de.illunium.custom.spawn.SpawnModule;
@@ -24,6 +28,7 @@ public final class Modules {
     public static List<FeatureModule> create() {
         PlaytimeModule playtime = new PlaytimeModule();
         EmotesModule emotes = new EmotesModule();
+        RecapModule recap = new RecapModule();
         return List.of(
                 new RecipesModule(),
                 emotes,
@@ -37,7 +42,11 @@ public final class Modules {
                 new SpawnModule(),
                 new LeaderboardModule(playtime),
                 new PlaytimeColorsModule(playtime),
-                new BeaconModule()
+                new BeaconModule(),
+                new AfkModule(),
+                new DisplayFramesModule(),
+                recap, // before history, which reads its state
+                new HistoryModule(recap, playtime)
         );
     }
 }

@@ -59,10 +59,10 @@ class DatabaseTest {
         }
         for (int start = 0; start < 2; start++) {
             try (Database db = Database.open(file)) {
-                assertEquals(5, db.schemaVersion());
+                assertEquals(Database.MIGRATIONS.size(), db.schemaVersion());
                 for (String table : tables) assertEquals(before.get(table), db.transaction(c -> dump(c, table)).join(), table);
                 assertEquals(4, count(db, "SELECT COUNT(*) FROM schema_migrations WHERE applied_at = 123"));
-                assertEquals(5, count(db, "SELECT COUNT(*) FROM schema_migrations"));
+                assertEquals((long) Database.MIGRATIONS.size(), count(db, "SELECT COUNT(*) FROM schema_migrations"));
             }
         }
     }
@@ -85,6 +85,46 @@ class DatabaseTest {
             assertEquals(Database.MIGRATIONS.size(), db.schemaVersion());
             assertEquals((long) Database.MIGRATIONS.size(), count(db, "SELECT COUNT(*) FROM schema_migrations"));
             assertEquals(0L, count(db, "SELECT COUNT(*) FROM groups"));
+        }
+    }
+
+    @Test
+    void upgradeFromV5KeepsGroupChestsAndAddsAnImmutableRecapArchive() throws Exception {
+        Path file = dir.resolve("v5.db");
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + file); Statement s = c.createStatement()) {
+            s.executeUpdate("CREATE TABLE schema_migrations(version INTEGER PRIMARY KEY, applied_at INTEGER NOT NULL)");
+            for (int version = 1; version <= 5; version++) {
+                try (var input = getClass().getResourceAsStream("/db/migrations/" + Database.MIGRATIONS.get(version - 1))) {
+                    s.executeUpdate(new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8));
+                }
+                s.executeUpdate("INSERT INTO schema_migrations VALUES (" + version + ", 123)");
+            }
+            s.executeUpdate("INSERT INTO groups VALUES(1, 'Nova', 'NOVA', '#123456', '" + A + "', 42)");
+            s.executeUpdate("INSERT INTO group_memberships VALUES(1, '" + A + "', 'MOD', 42)");
+            s.executeUpdate("INSERT INTO group_chests VALUES(1, x'0102', 1, 3, 42)");
+            s.executeUpdate("INSERT INTO playtime VALUES('" + A + "', 777, 42)");
+        }
+        try (Database db = Database.open(file)) {
+            assertEquals(6, db.schemaVersion());
+            assertEquals(3L, count(db, "SELECT revision FROM group_chests"));
+            assertEquals(777L, count(db, "SELECT total_seconds FROM playtime"));
+            assertEquals(0L, count(db, "SELECT COUNT(*) FROM recaps"));
+            db.transaction(c -> {
+                try (Statement s = c.createStatement()) {
+                    s.executeUpdate("INSERT INTO recaps VALUES ('daily', 2000, 1000, 1000, 0, 0, 3000)");
+                    s.executeUpdate("INSERT INTO recap_values VALUES ('daily', 2000, '" + A + "', 'placed', 5)");
+                }
+                return null;
+            }).join();
+            for (String sql : List.of("UPDATE recaps SET peak_players = 9", "DELETE FROM recaps",
+                    "UPDATE recap_values SET value = 9", "DELETE FROM recap_values")) {
+                assertThrows(RuntimeException.class, () -> db.transaction(c -> {
+                    try (Statement s = c.createStatement()) {
+                        return s.executeUpdate(sql);
+                    }
+                }).join(), sql);
+            }
+            assertEquals(5L, count(db, "SELECT value FROM recap_values"));
         }
     }
 
